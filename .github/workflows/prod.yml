@@ -17,7 +17,7 @@ on:
 
 jobs:
   build-and-deploy:
-    if: github.repository == 'tylermercer/durable-objects-webgame-starter' # repo check prevents failure before init; remove on init
+    if: github.repository == 'tylermercer/durable-objects-webgame-starter' # @remove-on-init: repo check prevents failure before init
     runs-on: ubuntu-latest
     permissions:
       contents: read

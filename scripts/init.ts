@@ -57,9 +57,9 @@ async function main() {
       let content = readFileSync(path, "utf-8");
       content = content.replaceAll(TEMPLATE_NAME, newProjectName);
       content = content.replaceAll(TEMPLATE_SUBDOMAIN, cfSubdomain);
-      if (path.startsWith("./.github/workflows/")) {
-        content = content.replaceAll(/\s&& github\.repository == 'tylermercer\/durable-objects-webgame-starter' # repo check prevents failure before init; remove on init/g, "");
-      }
+      // Drop any line tagged with an `@remove-on-init` comment (e.g. the
+      // template-repo guard on the prod deploy job).
+      content = content.replaceAll(/^.*#\s*@remove-on-init\b.*(\r?\n|$)/gm, "");
       writeFileSync(path, content);
     } catch (e) {
       console.warn(`Could not update ${path}, skipping...`);
