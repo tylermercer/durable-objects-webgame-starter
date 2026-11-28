@@ -229,6 +229,15 @@ const { game } = Astro.props;
     border-bottom: 1px solid var(--gray-6, #ccc);
   }
 
+  /* On phones, hide the room code until the user picks "New Game" and a
+     game starts, so it doesn't look like this device is already a console.
+     The room modal shows the code in the meantime. */
+  @media (max-width: 768px) {
+    .console-shell:has(#start-screen:not(.u-hidden)) .console-topbar {
+      display: none;
+    }
+  }
+
   .room-code-chip {
     font-size: 1.1rem;
     font-weight: 600;
