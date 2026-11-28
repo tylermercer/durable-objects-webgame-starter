@@ -6,6 +6,7 @@ import { loadControllerGame } from "@contract/gameSource";
 import type { ControllerGameInstance } from "@contract/gameTypes";
 import { getOrCreateRejoinToken, persistRejoinToken, clearRejoinToken, hasRejoinToken, getSavedName, saveName, sanitizeName } from "../utils/deviceIdentity";
 import { isController } from "../utils/isController";
+import { buildJoinUrl } from "@utils/buildJoinUrl";
 import { createLogger } from "@utils/logger";
 
 const logger = createLogger("ControllerHost");
@@ -113,23 +114,13 @@ export class ControllerApp {
   }
 
   updateFullscreenButtonVisibility() {
-    const fullscreenBtn = document.getElementById("fullscreen-btn");
+    const fullscreenBtn = document.getElementById("controller-menu-fullscreen-btn");
     if (!fullscreenBtn) return;
 
     if (this.hasSubmittedName && !this.isFullscreenActive()) {
       fullscreenBtn.classList.remove("u-hidden");
     } else {
       fullscreenBtn.classList.add("u-hidden");
-    }
-  }
-
-  updateJoinDifferentButtonVisibility(visible: boolean) {
-    const btn = document.getElementById("join-different-game-btn");
-    if (!btn) return;
-    if (visible) {
-      btn.classList.remove("u-hidden");
-    } else {
-      btn.classList.add("u-hidden");
     }
   }
 
@@ -154,19 +145,97 @@ export class ControllerApp {
       }
     });
 
-    const fullscreenBtn = document.getElementById("fullscreen-btn");
+  }
+
+  setupMenu() {
+    const menu = document.getElementById("controller-menu-modal") as HTMLDialogElement | null;
+    const menuBtn = document.getElementById("controller-menu-btn");
+    const closeBtn = document.getElementById("controller-menu-close-btn");
+    const fullscreenBtn = document.getElementById("controller-menu-fullscreen-btn");
+    const renameForm = document.getElementById("controller-rename-form") as HTMLFormElement | null;
+    const renameInput = document.getElementById("controller-rename-input") as HTMLInputElement | null;
+    const switchForm = document.getElementById("controller-switch-form") as HTMLFormElement | null;
+    const switchInput = document.getElementById("controller-switch-input") as HTMLInputElement | null;
+
+    const closeMenu = () => {
+      if (menu?.open) menu.close();
+    };
+
+    menuBtn?.addEventListener("click", () => {
+      if (!menu) return;
+      if (renameInput) renameInput.value = this.name || this.chosenName;
+      if (switchInput) switchInput.value = "";
+      this.setRenameStatus("");
+      this.updateFullscreenButtonVisibility();
+      if (!menu.open) menu.showModal();
+    });
+
+    closeBtn?.addEventListener("click", closeMenu);
+    menu?.addEventListener("click", (e) => {
+      if (e.target === menu) closeMenu();
+    });
+
     fullscreenBtn?.addEventListener("click", () => {
+      closeMenu();
       this.requestFullscreen();
     });
+
+    renameForm?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      this.renameTo(renameInput?.value || "");
+    });
+
+    switchForm?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const code = (switchInput?.value || "").trim().toUpperCase();
+      if (!code) return;
+      if (code === this.code) {
+        closeMenu();
+        return;
+      }
+      window.location.href = buildJoinUrl(window.location.origin, encodeURIComponent(code));
+    });
+  }
+
+  private setRenameStatus(text: string) {
+    const el = document.getElementById("controller-rename-status");
+    if (el) el.textContent = text;
+  }
+
+  async renameTo(raw: string) {
+    const clean = sanitizeName(raw);
+    if (!clean) {
+      this.setRenameStatus("Please enter a name.");
+      return;
+    }
+
+    // Remember locally first so a reconnect (which re-sends chosenName on
+    // join) applies the new name even if the live rename can't be sent.
+    saveName(clean);
+    this.chosenName = clean;
+
+    if (!this.api || !this.id) {
+      this.name = clean;
+      this.updatePlayerInfo(this.name, this.color);
+      this.setRenameStatus("Saved. It will apply when you reconnect.");
+      return;
+    }
+
+    this.setRenameStatus("Saving...");
+    try {
+      const res = await this.api.rename(clean);
+      this.name = res.name;
+      this.updatePlayerInfo(this.name, this.color);
+      this.setRenameStatus("Saved.");
+    } catch (err) {
+      logger.warn("Rename failed:", err);
+      this.setRenameStatus("Couldn't save your name. Try again.");
+    }
   }
 
   async init() {
     this.setupFullscreenAndWakeLockListeners();
-
-    const joinDifferentBtn = document.getElementById("join-different-game-btn");
-    joinDifferentBtn?.addEventListener("click", () => {
-      window.location.href = "/";
-    });
+    this.setupMenu();
 
     const savedName = getSavedName();
     const canAutoRejoin = hasRejoinToken(this.code);
@@ -260,7 +329,6 @@ export class ControllerApp {
           this.initiateWebRTC();
         } else {
           this.updateStatus(`Connected as ${this.name}. Waiting for console...`);
-          this.updateJoinDifferentButtonVisibility(true);
         }
       }).catch(err => {
         logger.error("Failed to join as controller:", err);
@@ -313,7 +381,6 @@ export class ControllerApp {
   }
 
   async initiateWebRTC() {
-    this.updateJoinDifferentButtonVisibility(false);
     logger.info("Initiating ConnectionOrchestrator for WebRTC/relay connection...");
     this.orchestrator?.close();
 
@@ -375,7 +442,6 @@ export class ControllerApp {
     this.activeGame = null;
     this.pc = null;
     this.updateStatus("Console disconnected. Waiting for console...");
-    this.updateJoinDifferentButtonVisibility(true);
   }
 
   handleKicked() {
@@ -413,7 +479,6 @@ export class ControllerApp {
     if (nameScreen) nameScreen.classList.remove("u-hidden");
     if (controllerMain) controllerMain.classList.add("u-hidden");
     this.updateFullscreenButtonVisibility();
-    this.updateJoinDifferentButtonVisibility(false);
   }
 
   handleSignal(signal: RTCSignal) {

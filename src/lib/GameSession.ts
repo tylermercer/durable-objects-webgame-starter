@@ -502,6 +502,28 @@ export class GameSession extends DurableObject {
         return { id, name: name_, consoleConnected, rejoinToken: token, isFirstPlayer };
       }
 
+      async rename(name: string) {
+        const session = self.sessions.get(ws);
+        if (!session) throw new Error("Not joined.");
+        const cleanName = sanitizeName(name);
+        if (!cleanName || cleanName === session.name) {
+          return { name: session.name };
+        }
+
+        const oldName = session.name;
+        session.name = cleanName;
+        const record = session.rejoinToken ? self.rejoinTokens.get(session.rejoinToken) : undefined;
+        if (record) {
+          record.name = cleanName;
+          await self.persistRejoinTokens();
+        }
+
+        logger.info(`Controller renamed: '${oldName}' -> '${cleanName}' (id: ${session.id})`);
+        const id = session.id;
+        self.forConsole(cb => (cb as RpcStub<ConsoleCallbacks>).onControllerRenamed(id, cleanName));
+        return { name: cleanName };
+      }
+
       sendSignal(signal: RTCSignal) {
         const session = self.sessions.get(ws);
         if (!session) return;

@@ -173,6 +173,70 @@ describe("GameSession Durable Object", () => {
     vi.useRealTimers();
   });
 
+  it("renames a connected controller, persists it for rejoin, and notifies the console", async () => {
+    const ctx = {
+      storage: {
+        setAlarm: vi.fn(async () => {})
+      }
+    };
+    const session = new GameSession(ctx as any, {} as any);
+
+    const controllerCallbacks = {
+      dup: () => controllerCallbacks,
+      onConsoleReady: vi.fn(),
+      onConsoleGone: vi.fn(),
+      onSignal: vi.fn(),
+      onFirstPlayerChanged: vi.fn(),
+      onRelayInput: vi.fn(),
+      onRelayControl: vi.fn(),
+      [Symbol.dispose]: vi.fn()
+    };
+
+    const consoleCallbacks = {
+      dup: () => consoleCallbacks,
+      onControllerJoined: vi.fn(),
+      onControllerLeft: vi.fn(),
+      onControllerDisconnected: vi.fn(),
+      onControllerRejoined: vi.fn(),
+      onSignal: vi.fn(),
+      onFirstPlayerChanged: vi.fn(),
+      onControllerRenamed: vi.fn(),
+      onRelayInput: vi.fn(),
+      onRelayControl: vi.fn(),
+      [Symbol.dispose]: vi.fn()
+    };
+
+    const consoleApi = (session as any).makeConsoleApi(createMockWebSocket());
+    await consoleApi.join(consoleCallbacks);
+
+    const controllerWs = createMockWebSocket();
+    const controllerApi = (session as any).makeControllerApi(controllerWs);
+    const joinRes = await controllerApi.join(controllerCallbacks, undefined, "Alice");
+
+    // Empty / whitespace names are ignored
+    expect(await controllerApi.rename("   ")).toEqual({ name: "Alice" });
+    // Same name is a no-op
+    expect(await controllerApi.rename("Alice")).toEqual({ name: "Alice" });
+    expect(consoleCallbacks.onControllerRenamed).not.toHaveBeenCalled();
+
+    // Real rename is trimmed, applied, and announced
+    expect(await controllerApi.rename("  Alicia  ")).toEqual({ name: "Alicia" });
+    expect(consoleCallbacks.onControllerRenamed).toHaveBeenCalledWith(joinRes.id, "Alicia");
+
+    // The new name survives a disconnect + rejoin without a name
+    await (session as any).handleClose(controllerWs);
+    const rejoinApi = (session as any).makeControllerApi(createMockWebSocket());
+    const rejoinRes = await rejoinApi.join(controllerCallbacks, joinRes.rejoinToken);
+    expect(rejoinRes.id).toBe(joinRes.id);
+    expect(rejoinRes.name).toBe("Alicia");
+  });
+
+  it("rejects rename from a controller that has not joined", async () => {
+    const session = new GameSession({ storage: {} } as any, {} as any);
+    const controllerApi = (session as any).makeControllerApi(createMockWebSocket());
+    await expect(controllerApi.rename("Bob")).rejects.toThrow("Not joined.");
+  });
+
   it("relays input and control messages and bounds control queues to 25 messages", async () => {
     const ctx = { storage: { setAlarm: vi.fn(async () => {}) } };
     const session = new GameSession(ctx as any, {} as any);

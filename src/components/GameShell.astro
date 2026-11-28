@@ -33,11 +33,8 @@ const { game } = Astro.props;
           <h1 id="player-name" class="u-step-2">Controller</h1>
           <p id="controller-status" class="u-step--1">Connecting...</p>
         </div>
-        <button id="join-different-game-btn" class="btn-join-different-game u-hidden" type="button">
-          Join a Different Game
-        </button>
-        <button id="fullscreen-btn" class="btn-fullscreen u-hidden" type="button">
-          Fullscreen ⛶
+        <button id="controller-menu-btn" class="btn-controller-menu" type="button" aria-haspopup="dialog">
+          ☰ Menu
         </button>
       </header>
       <div id="touch-surface" class="touch-surface">
@@ -46,6 +43,52 @@ const { game } = Astro.props;
         </div>
       </div>
     </div>
+
+    <!-- Controller Menu Dialog -->
+    <dialog id="controller-menu-modal" class="room-modal controller-modal" aria-labelledby="controller-menu-title">
+      <div class="modal-content l-stack l-space-m">
+        <h2 id="controller-menu-title" class="u-step-2">Menu</h2>
+
+        <form id="controller-rename-form" class="l-stack l-space-xs">
+          <label for="controller-rename-input" class="u-step--1 u-bold">Your Name</label>
+          <div class="menu-row">
+            <input
+              type="text"
+              id="controller-rename-input"
+              class="menu-input"
+              maxlength="20"
+              autocomplete="off"
+              required
+            />
+            <button type="submit" class="btn-done">Save</button>
+          </div>
+          <p id="controller-rename-status" class="u-step--1 u-color-muted" aria-live="polite"></p>
+        </form>
+
+        <form id="controller-switch-form" class="l-stack l-space-xs">
+          <label for="controller-switch-input" class="u-step--1 u-bold">Join a Different Game</label>
+          <div class="menu-row">
+            <input
+              type="text"
+              id="controller-switch-input"
+              class="menu-input join-code-input"
+              placeholder="Room code"
+              maxlength="5"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="characters"
+              required
+            />
+            <button type="submit" class="btn-copy-link">Join</button>
+          </div>
+        </form>
+
+        <div class="modal-actions">
+          <button id="controller-menu-fullscreen-btn" class="btn-copy-link u-hidden" type="button">Fullscreen ⛶</button>
+          <button id="controller-menu-close-btn" class="btn-done" type="button">Close</button>
+        </div>
+      </div>
+    </dialog>
 
     <!-- Controller Full Dialog Modal -->
     <dialog id="controller-full-modal" class="room-modal controller-modal">
@@ -415,6 +458,26 @@ const { game } = Astro.props;
     text-align: center;
   }
 
+  /* Controller Menu Styling */
+  .menu-row {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .menu-input {
+    flex: 1;
+    min-width: 0;
+    font-size: 1rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--gray-6, #ccc);
+    border-radius: 6px;
+  }
+
+  .menu-input.join-code-input {
+    font-size: 1rem;
+    padding: 0.5rem 0.75rem;
+  }
+
   /* Join Form Styling */
 
   .join-code-input {
@@ -550,8 +613,7 @@ const { game } = Astro.props;
     align-items: center;
   }
 
-  .btn-join-different-game,
-  .btn-fullscreen {
+  .btn-controller-menu {
     padding: 0.35rem 0.85rem;
     font-size: 0.85rem;
     font-weight: bold;
@@ -563,8 +625,7 @@ const { game } = Astro.props;
     transition: background-color 0.2s ease;
   }
 
-  .btn-join-different-game:hover,
-  .btn-fullscreen:hover {
+  .btn-controller-menu:hover {
     background-color: rgba(0, 0, 0, 0.25);
   }
 
