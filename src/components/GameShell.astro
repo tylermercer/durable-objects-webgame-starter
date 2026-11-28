@@ -75,11 +75,42 @@ const { game } = Astro.props;
     </header>
 
     <div id="game-viewport" class="game-viewport">
-      <!-- Shown until a game has been chosen/loaded -->
-      <div id="start-screen" class="start-screen l-stack l-space-m">
-        <button id="new-game-btn" class="btn-new-game" type="button">
-          New Game
-        </button>
+      <!-- Offers both roles so the user decides whether this device is the
+           console or a controller. A ?code= URL skips this entirely and
+           forces controller mode (see html.has-code). -->
+      <div id="start-screen" class="start-screen">
+        <div class="start-options l-stack l-space-m">
+          <div class="new-game-card l-box l-stack l-space-s">
+            <button id="new-game-btn" class="btn-new-game" type="button">
+              New Game
+            </button>
+            <p class="u-step--1 u-color-muted">Use this device as the shared screen everyone plays on.</p>
+          </div>
+          <p class="start-divider u-step--1 u-color-muted" aria-hidden="true">or</p>
+          <div class="join-game-card l-box l-stack l-space-s">
+            <h2 class="u-step-1">Join Game</h2>
+            <p class="u-step--1 u-color-muted">Enter a room code or scan a QR code to use this device as a controller.</p>
+            <form id="join-game-form" method="GET" action="/" class="l-stack l-space-xs">
+              <label for="join-code-input" class="u-step--1 u-bold">Room Code</label>
+              <input
+                type="text"
+                id="join-code-input"
+                name="code"
+                class="join-code-input"
+                placeholder="e.g. 2A3B4"
+                maxlength="5"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="characters"
+                required
+              />
+              <div class="join-actions">
+                <button type="submit" class="btn-join-game">Join Game</button>
+                <button type="button" id="scan-code-btn" class="btn-scan-code">Scan Code 📷</button>
+              </div>
+            </form>
+          </div>
+        </div>
       </div>
 
       <!-- Empty on load. Host creates/clears this; games own everything inside it. -->
@@ -126,33 +157,6 @@ const { game } = Astro.props;
     <script src="@host/console.ts"></script>
   </main>
 
-  <!-- Mobile Console / Fallback Join Form Card (narrow viewport without code) -->
-  <div class="join-form-card">
-    <div class="join-game-card l-box l-stack l-space-s">
-      <h1 class="u-step-2">Join Game</h1>
-      <p class="u-step--1 u-color-muted">Enter a room code or scan a QR code to join an existing session as a controller.</p>
-      <form id="join-game-form" method="GET" action="/" class="l-stack l-space-xs">
-        <label for="join-code-input" class="u-step--1 u-bold">Room Code</label>
-        <input
-          type="text"
-          id="join-code-input"
-          name="code"
-          class="join-code-input"
-          placeholder="e.g. 2A3B4"
-          maxlength="5"
-          autocomplete="off"
-          autocorrect="off"
-          autocapitalize="characters"
-          required
-        />
-        <div class="join-actions">
-          <button type="submit" class="btn-join-game">Join Game</button>
-          <button type="button" id="scan-code-btn" class="btn-scan-code">Scan Code 📷</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- QR Scanner Dialog Modal -->
   <dialog id="qr-scanner-modal" class="room-modal qr-scanner-modal">
     <div class="modal-content l-stack l-space-m">
@@ -184,29 +188,8 @@ const { game } = Astro.props;
   /* Default CSS shell visibility (CSS-first approach) */
   .console-shell { display: flex; flex-direction: column; height: 100dvh; position: relative; }
   .controller-shell { display: none; }
-  .join-form-card { display: none; }
 
-  @media (max-width: 768px) {
-    .console-shell, .controller-shell { display: none !important; }
-    .join-form-card {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      width: 100%;
-      min-height: 100dvh;
-      height: auto;
-      padding: 1.5rem 1rem;
-      box-sizing: border-box;
-      overflow-y: auto;
-    }
-
-    .join-form-card > * {
-      margin-block: auto;
-    }
-  }
-
-  :global(html.has-code) .console-shell,
-  :global(html.has-code) .join-form-card {
+  :global(html.has-code) .console-shell {
     display: none !important;
   }
 
@@ -281,9 +264,21 @@ const { game } = Astro.props;
     margin-block: auto;
   }
 
+  .start-options {
+    width: 100%;
+    max-width: 400px;
+  }
+
+  .start-divider {
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
   .btn-new-game {
-    font-size: 1.5rem;
-    padding: 1rem 2.5rem;
+    width: 100%;
+    font-size: 1.25rem;
+    padding: 0.75rem 1.5rem;
     font-weight: bold;
     border-radius: 8px;
     background-color: var(--primary-9, #0070f3);
@@ -411,12 +406,7 @@ const { game } = Astro.props;
     text-align: center;
   }
 
-  /* Mobile Join Form Styling */
-  .join-game-card {
-    max-width: 400px;
-    width: 100%;
-    margin: 0 auto;
-  }
+  /* Join Form Styling */
 
   .join-code-input {
     font-size: 1.25rem;
