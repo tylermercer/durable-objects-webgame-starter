@@ -22,6 +22,21 @@ const transportQuery = (transport === 'relay' || transport === 'rtc')
   : (transport === 'auto' ? '' : `&force_transport=${encodeURIComponent(transport)}`);
 
 const consoleSrc = `/play/${game}?${transportQuery ? transportQuery.slice(1) : ''}`;
+
+// Each controller frame is served from its own `ctrl-N.localhost` origin so it
+// gets isolated storage (rejoin token, saved name) and acts as a separate
+// device. Browsers resolve *.localhost to loopback, and because each frame has
+// a real origin, Vite serves its dev modules normally. (Sandboxed frames without
+// allow-same-origin get an opaque `null` origin, which Vite's CORS policy
+// rightly refuses, so they never load.)
+//
+// Fullscreen is deliberately NOT delegated to the frames: controllers request
+// it on join, and a fullscreen frame would cover the rest of the harness.
+const port = Astro.url.port ? `:${Astro.url.port}` : '';
+const controllerOrigins = Array.from(
+  { length: playerCount },
+  (_, i) => `${Astro.url.protocol}//ctrl-${i + 1}.localhost${port}`
+);
 ---
 
 <Layout>
@@ -46,6 +61,7 @@ const consoleSrc = `/play/${game}?${transportQuery ? transportQuery.slice(1) : '
             id="console-frame"
             src={consoleSrc}
             sandbox="allow-scripts allow-same-origin allow-forms"
+            allow="screen-wake-lock"
             title="Console Frame"
           ></iframe>
         </div>
@@ -62,7 +78,9 @@ const consoleSrc = `/play/${game}?${transportQuery ? transportQuery.slice(1) : '
               <div class="frame-container controller-container">
                 <iframe
                   class="ctrl-frame"
-                  sandbox="allow-scripts allow-forms"
+                  data-origin={controllerOrigins[index]}
+                  sandbox="allow-scripts allow-same-origin allow-forms"
+                  allow="screen-wake-lock"
                   title={`Controller ${index + 1} Frame`}
                 ></iframe>
               </div>
@@ -83,7 +101,7 @@ const consoleSrc = `/play/${game}?${transportQuery ? transportQuery.slice(1) : '
         if (!code) return;
         clearInterval(gate);
         document.querySelectorAll('.ctrl-frame').forEach((frame) => {
-          frame.src = `/play/${game}?code=${encodeURIComponent(code)}${transportQuery}`;
+          frame.src = `${frame.dataset.origin}/play/${game}?code=${encodeURIComponent(code)}${transportQuery}`;
         });
       } catch (e) {
         // storage access error while loading
