@@ -100,7 +100,8 @@ The dev-only route `/dev/harness` (`src/pages/dev/harness.astro`) embeds one con
 
 ### Architecture & Isolation
 - **Console Iframe (`#console-frame`)**: `sandbox="allow-scripts allow-same-origin allow-forms"`. Same-origin access allows the harness page to poll `consoleFrame.contentWindow.sessionStorage.getItem('console_room_code')` and dynamically set controller frame `src` attributes.
-- **Controller Iframes (`.ctrl-frame`)**: `sandbox="allow-scripts allow-forms"` (without `allow-same-origin`). Each controller receives a unique opaque origin, isolating `sessionStorage` (`rejoin_token_<CODE>`, `playerName`) so embedded controllers act as independent devices without identity collisions.
+- **Controller Iframes (`.ctrl-frame`)**: each is loaded from its own `ctrl-N.localhost` origin (e.g. `http://ctrl-1.localhost:4321/play/<game>?code=...`). Browsers resolve `*.localhost` to loopback, so every frame hits the same dev server but has a distinct origin, isolating `sessionStorage`/`localStorage` (`rejoin_token_<CODE>`, `playerName`) so embedded controllers act as independent devices without identity collisions.
+  - Don't switch back to sandboxing without `allow-same-origin` for isolation: that gives the frame an opaque `null` origin, and Vite's dev server (correctly) refuses CORS module requests from `null`, so the controller scripts never load. Don't widen Vite's `server.cors` to allow `null` either — any sandboxed iframe on any website could then read the dev server.
 
 ### Python Playwright Verification Pattern
 When verifying console + controller multi-device flows, write a Python script using `playwright.sync_api` (`/home/jules/verification/verify_harness.py`):
