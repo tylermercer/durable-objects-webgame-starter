@@ -25,17 +25,24 @@ describe("ControllerApp Fullscreen and Wake Lock behavior", () => {
       "controller-main": createMockElement("controller-main"),
       "player-name-input": createMockElement("player-name-input"),
       "name-form": createMockElement("name-form"),
-      "fullscreen-btn": createMockElement("fullscreen-btn"),
-      "join-different-game-btn": createMockElement("join-different-game-btn")
+      "controller-menu-fullscreen-btn": createMockElement("controller-menu-fullscreen-btn"),
+      "controller-menu-btn": createMockElement("controller-menu-btn"),
+      "controller-menu-modal": { ...createMockElement("controller-menu-modal"), open: false, showModal: vi.fn(function (this: any) { this.open = true; }), close: vi.fn(function (this: any) { this.open = false; }) },
+      "controller-rename-form": createMockElement("controller-rename-form"),
+      "controller-rename-input": createMockElement("controller-rename-input"),
+      "controller-rename-status": { ...createMockElement("controller-rename-status"), textContent: "" },
+      "controller-switch-form": createMockElement("controller-switch-form"),
+      "controller-switch-input": createMockElement("controller-switch-input"),
+      "player-name": { ...createMockElement("player-name"), textContent: "" }
     };
-    elements["fullscreen-btn"].classList.add("u-hidden");
-    elements["join-different-game-btn"].classList.add("u-hidden");
+    elements["controller-menu-fullscreen-btn"].classList.add("u-hidden");
 
     documentListeners = {};
 
     vi.stubGlobal("window", {
       location: {
         search: "?code=TEST1",
+        pathname: "/play/input-demo",
         origin: "http://localhost:4321",
         host: "localhost:4321",
         protocol: "http:",
@@ -126,7 +133,7 @@ describe("ControllerApp Fullscreen and Wake Lock behavior", () => {
     const fsCbs = documentListeners["fullscreenchange"] || [];
     for (const cb of fsCbs) cb();
 
-    expect(elements["fullscreen-btn"].classList.contains("u-hidden")).toBe(false);
+    expect(elements["controller-menu-fullscreen-btn"].classList.contains("u-hidden")).toBe(false);
   });
 
   it("hides fullscreen button when active fullscreen is reported", async () => {
@@ -140,12 +147,12 @@ describe("ControllerApp Fullscreen and Wake Lock behavior", () => {
 
     app.updateFullscreenButtonVisibility();
 
-    expect(elements["fullscreen-btn"].classList.contains("u-hidden")).toBe(true);
+    expect(elements["controller-menu-fullscreen-btn"].classList.contains("u-hidden")).toBe(true);
   });
 
-  it("requests fullscreen on fullscreen button click", async () => {
+  it("requests fullscreen on menu fullscreen button click", async () => {
     let fullscreenBtnClickCb: (() => void) | null = null;
-    elements["fullscreen-btn"].addEventListener = vi.fn((event: string, cb: any) => {
+    elements["controller-menu-fullscreen-btn"].addEventListener = vi.fn((event: string, cb: any) => {
       if (event === "click") fullscreenBtnClickCb = cb;
     });
 
@@ -290,39 +297,95 @@ describe("ControllerApp Fullscreen and Wake Lock behavior", () => {
     expect(connectSpy).toHaveBeenCalled();
   });
 
-  it("shows join-different-game-btn when console disconnects and hides when initiateWebRTC is called", async () => {
+  function captureListener(id: string, event: string) {
+    const ref: { cb: ((e?: any) => any) | null } = { cb: null };
+    elements[id].addEventListener = vi.fn((evt: string, cb: any) => {
+      if (evt === event) ref.cb = cb;
+    });
+    return ref;
+  }
+
+  it("opens the menu pre-filled with the current name", async () => {
+    const menuClick = captureListener("controller-menu-btn", "click");
     const app = new ControllerApp();
     vi.spyOn(app, "connectSignaling").mockImplementation(() => {});
-
     await app.init();
 
-    // Initially hidden
-    expect(elements["join-different-game-btn"].classList.contains("u-hidden")).toBe(true);
+    app.name = "Alice";
+    menuClick.cb!();
 
-    // When console disconnects
-    app.handleConsoleGone();
-    expect(elements["join-different-game-btn"].classList.contains("u-hidden")).toBe(false);
-
-    // When initiateWebRTC is called, stub ConnectionOrchestrator constructor or RTCPeerConnection if needed
-    const updateSpy = vi.spyOn(app, "updateJoinDifferentButtonVisibility");
-    app.updateJoinDifferentButtonVisibility(false);
-    expect(elements["join-different-game-btn"].classList.contains("u-hidden")).toBe(true);
+    expect(elements["controller-menu-modal"].showModal).toHaveBeenCalled();
+    expect(elements["controller-rename-input"].value).toBe("Alice");
   });
 
-  it("navigates to '/' when join-different-game-btn is clicked", async () => {
-    let joinDifferentBtnClickCb: (() => void) | null = null;
-    elements["join-different-game-btn"].addEventListener = vi.fn((event: string, cb: any) => {
-      if (event === "click") joinDifferentBtnClickCb = cb;
-    });
-
+  it("renames via the signaling API when connected", async () => {
     const app = new ControllerApp();
     vi.spyOn(app, "connectSignaling").mockImplementation(() => {});
-
     await app.init();
 
-    expect(joinDifferentBtnClickCb).not.toBeNull();
-    joinDifferentBtnClickCb!();
+    const rename = vi.fn().mockResolvedValue({ name: "Bob" });
+    app.api = { rename } as any;
+    app.id = "p1";
+    app.name = "Alice";
 
-    expect(window.location.href).toBe("/");
+    await app.renameTo("  Bob ");
+
+    expect(rename).toHaveBeenCalledWith("Bob");
+    expect(app.name).toBe("Bob");
+    expect(app.chosenName).toBe("Bob");
+    expect(elements["player-name"].textContent).toBe("Bob");
+    expect(elements["controller-rename-status"].textContent).toBe("Saved.");
+  });
+
+  it("keeps a rename locally when not connected so the next join applies it", async () => {
+    const app = new ControllerApp();
+    vi.spyOn(app, "connectSignaling").mockImplementation(() => {});
+    await app.init();
+
+    await app.renameTo("Carol");
+
+    expect(app.chosenName).toBe("Carol");
+    expect(app.name).toBe("Carol");
+  });
+
+  it("rejects an empty rename", async () => {
+    const app = new ControllerApp();
+    vi.spyOn(app, "connectSignaling").mockImplementation(() => {});
+    await app.init();
+
+    const rename = vi.fn();
+    app.api = { rename } as any;
+    app.id = "p1";
+    await app.renameTo("   ");
+
+    expect(rename).not.toHaveBeenCalled();
+    expect(elements["controller-rename-status"].textContent).toBe("Please enter a name.");
+  });
+
+  it("navigates to the new room when joining a different game from the menu", async () => {
+    const switchSubmit = captureListener("controller-switch-form", "submit");
+    const app = new ControllerApp();
+    vi.spyOn(app, "connectSignaling").mockImplementation(() => {});
+    await app.init();
+
+    elements["controller-switch-input"].value = " ab12c ";
+    switchSubmit.cb!({ preventDefault: vi.fn() });
+
+    expect(window.location.href).toBe("http://localhost:4321/play/input-demo?code=AB12C");
+  });
+
+  it("just closes the menu when joining the room you're already in", async () => {
+    const switchSubmit = captureListener("controller-switch-form", "submit");
+    const app = new ControllerApp();
+    vi.spyOn(app, "connectSignaling").mockImplementation(() => {});
+    await app.init();
+
+    const modal = elements["controller-menu-modal"];
+    modal.open = true;
+    elements["controller-switch-input"].value = "test1";
+    switchSubmit.cb!({ preventDefault: vi.fn() });
+
+    expect(modal.close).toHaveBeenCalled();
+    expect(window.location.href).toBe("http://localhost:4321/?code=TEST1");
   });
 });

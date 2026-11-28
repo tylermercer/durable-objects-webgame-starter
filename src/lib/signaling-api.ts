@@ -49,6 +49,9 @@ export interface ControllerApi extends RpcTarget {
   ):
     | { id: string; name: string; consoleConnected: boolean; rejoinToken: string; isFirstPlayer: boolean }
     | Promise<{ id: string; name: string; consoleConnected: boolean; rejoinToken: string; isFirstPlayer: boolean }>;
+  // Changes this controller's display name. Returns the name actually stored
+  // (sanitized), or the unchanged name if the requested one was empty/invalid.
+  rename(name: string): { name: string } | Promise<{ name: string }>;
   sendSignal(signal: RTCSignal): void; // implicitly addressed to the room's console
   relayInput(payload: unknown): void;
   relayControl(payload: unknown): void;

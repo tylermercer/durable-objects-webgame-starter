@@ -23,6 +23,7 @@ This document defines the interface contracts for console and controller game mo
   - [GameTransport](#gametransport)
   - [TransportMode](#transportmode)
   - [ConsoleApi](#consoleapi)
+  - [ControllerApi](#controllerapi)
 - [Message Schemas](#message-schemas)
   - [Input Message Types](#input-message-types)
   - [Control Message Types](#control-message-types)
@@ -392,6 +393,44 @@ export interface ConsoleApi extends RpcTarget {
 - `sendSignal(to: string, signal: RTCSignal)`: Relays WebRTC SDP or ICE candidate signals to the target controller.
 - `relayInput(to: string, payload: unknown)`: Relays an input channel payload via DO fallback.
 - `relayControl(to: string, payload: unknown)`: Relays a control channel payload via DO fallback.
+
+### ControllerApi
+
+The Durable Object signaling RPC interface exposed to a controller (`role=controller`).
+
+```typescript
+export interface ControllerApi extends RpcTarget {
+  join(
+    callbacks: ControllerCallbacks,
+    rejoinToken?: string,
+    name?: string
+  ): Promise<{
+    id: string;
+    name: string;
+    consoleConnected: boolean;
+    rejoinToken: string;
+    isFirstPlayer: boolean;
+  }> | {
+    id: string;
+    name: string;
+    consoleConnected: boolean;
+    rejoinToken: string;
+    isFirstPlayer: boolean;
+  };
+  rename(name: string): { name: string } | Promise<{ name: string }>;
+  sendSignal(signal: RTCSignal): void;
+  relayInput(payload: unknown): void;
+  relayControl(payload: unknown): void;
+}
+```
+
+#### Methods
+
+- `join(callbacks, rejoinToken?, name?)`: Joins (or, with a known `rejoinToken`, rejoins) the room. A `name` that differs from the stored one on rejoin renames the player and notifies the console via `onControllerRenamed`.
+- `rename(name: string)`: Changes the joined controller's display name without reconnecting. The name is trimmed and truncated to 20 characters; an empty or unchanged name is a no-op. The new name is persisted for future rejoins and announced to the console via `ConsoleCallbacks.onControllerRenamed(id, name)`, which updates the matching `ControllerPeer.name` in place. Returns the stored name. Throws if called before `join`.
+- `sendSignal(signal: RTCSignal)`: Relays WebRTC SDP or ICE candidate signals to the room's console.
+- `relayInput(payload: unknown)`: Relays an input channel payload to the console via DO fallback.
+- `relayControl(payload: unknown)`: Relays a control channel payload to the console via DO fallback (queued if no console is connected).
 
 ---
 
