@@ -6,6 +6,14 @@
     "binding": "ASSETS"
   },
   "compatibility_date": "2024-12-04",
+  "routes": [
+    {
+      "pattern": "flareconsole.tylermercer.net",
+      "custom_domain": true
+    }
+  ],
+  "workers_dev": true,
+  "preview_urls": true,
   "compatibility_flags": [
     "nodejs_compat"
   ],
