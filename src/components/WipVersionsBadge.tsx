@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { fetchOpenPrsWithDeployments, type PRDeployedEnvironment } from '@utils/githubPrs';
 
-const PROD_HOSTNAME = 'durable-objects-webgame-starter.tmercer.workers.dev';
-const PROD_URL = 'https://durable-objects-webgame-starter.tmercer.workers.dev';
+const PROD_HOSTNAME = 'flareconsole.tylermercer.net';
+const PROD_URL = `https://${PROD_HOSTNAME}`;
 
 export function WipVersionsBadge() {
   const [environments, setEnvironments] = useState<PRDeployedEnvironment[]>([]);
