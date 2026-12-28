@@ -1,0 +1,12 @@
+{
+  "template": "https://github.com/tylermercer/astro-cloudflare-starter",
+  "recipes": {
+    "0000-pages-to-workers": { "status": "applied", "revision": 1 },
+    "0001-metric-matched-font-fallbacks": { "status": "declined" },
+    "0004-lib-submodule-update": { "status": "declined" },
+    "0006-astro-sessions-off": { "status": "applied", "revision": 1 },
+    "0011-pr-deploy-workflow": { "status": "applied-differently", "revision": 1 },
+    "0014-prune-assets-cache": { "status": "declined" },
+    "0028-cloudflare-workers-types": { "status": "applied-differently", "revision": 1 }
+  }
+}
