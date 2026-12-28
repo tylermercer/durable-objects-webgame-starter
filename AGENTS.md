@@ -24,7 +24,7 @@ The `tsconfig.json` file defines import aliases for cleaner and more maintainabl
 
 The `astro.config.mjs` file contains the Astro project configuration. Key things to note:
 
-- **Output Mode**: The site is configured for static output (`output: "static"`), but the project may have SSR routes, which will be designated by `export const prerender = false;` in the route Astro file.
+- **Output Mode**: The site is configured for server output (`output: "server"`), but most pages set `export const prerender = true;`. Server-rendered routes are designated by `export const prerender = false;` in the route Astro file. List each server-rendered route's path in `assets.run_worker_first` in `wrangler.jsonc`: a browser's navigation to a path with no built file otherwise gets the 404 page without the Worker running.
 - **Adapter**: It uses the `@astrojs/cloudflare` adapter for deployment.
 - **Markdown**: A custom `remark-emdash` plugin is used to turn triple-hyphens into emdashes.
 - **Vite Configuration**: Includes settings for raw font loading (used for OG images), and SSR external dependencies (to allow OG image generation at build time)

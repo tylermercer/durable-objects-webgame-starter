@@ -19,6 +19,10 @@
     "0004-lib-submodule-update": {
       "status": "declined"
     },
+    "0005-wrangler-config-refresh": {
+      "status": "applied",
+      "revision": 1
+    },
     "0006-astro-sessions-off": {
       "status": "applied",
       "revision": 1
