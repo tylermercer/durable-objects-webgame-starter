@@ -1,11 +1,21 @@
 {
+  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "durable-objects-webgame-starter",
   "main": "./src/worker-entry.ts",
   "assets": {
     "directory": "./dist",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    // Requests for missing pages get the built 404 page (src/pages/404.astro).
+    "not_found_handling": "404-page",
+    // Server-rendered routes. A browser's navigation to a path with no built file otherwise
+    // gets the 404 page without the Worker running. Add new server-rendered routes here.
+    // (/api/signaling is the Durable Object's WebSocket endpoint, routed in src/worker-entry.ts.)
+    "run_worker_first": ["/api/*"]
   },
-  "compatibility_date": "2024-12-04",
+  "compatibility_date": "2026-08-20",
+  "observability": {
+    "enabled": true
+  },
   "routes": [
     {
       "pattern": "flareconsole.tylermercer.net",
