@@ -142,6 +142,16 @@ if __name__ == "__main__":
 
 Inspect the screenshot with `read_image_file('/home/jules/verification/verification.png')` and complete verification with `frontend_verification_complete('/home/jules/verification/verification.png')`.
 
+## Verifying Work
+
+Before finishing a change, run:
+
+1. `pnpm check`: generates the Worker types (`pnpm types`) and type checks the project with `astro check`.
+2. `pnpm test`: the unit tests.
+3. `pnpm build`: then look at the built HTML in `dist/` for pages the change affects.
+
+Secrets the Worker reads are listed, with placeholder values, in `example.dev.vars`; add new ones there, since `pnpm types` generates the `Env` type from it.
+
 ## Known Gotchas
 
 - **Don't read env files**: `.env*` and `.dev.vars` hold secrets, and `.claude/settings.json` denies reading them. To find out which variables exist, read the code that uses them, not the files.

@@ -3,11 +3,13 @@
   "type": "module",
   "version": "0.0.1",
   "scripts": {
-    "dev": "astro dev",
+    "dev": "pnpm types && astro dev",
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "test": "vitest run"
+    "test": "vitest run",
+    "types": "wrangler types --env-file example.dev.vars --include-runtime=false",
+    "check": "pnpm types && astro check"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.3.4",
@@ -35,12 +37,14 @@
     "web-haptics": "^0.0.6"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@astrojs/react": "^6.0.4",
     "@cloudflare/workers-types": "^5.20260825.1",
+    "@types/bun": "^1.5.0",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
-    "typescript": "^5.9.3",
+    "typescript": "^6.0.3",
     "vitest": "^4.1.12",
     "wrangler": "^4.172.1"
   }

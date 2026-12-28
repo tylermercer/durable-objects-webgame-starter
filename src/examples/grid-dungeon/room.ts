@@ -11,6 +11,7 @@ import type {
   NpcEntity,
   PlayerEntity,
   ProjectileEntity,
+  ShockwaveEntity,
   StartZone,
 } from "./types";
 
