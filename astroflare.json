@@ -38,6 +38,10 @@
     "0014-prune-assets-cache": {
       "status": "declined"
     },
+    "0015-upgrade-to-astro-7-4": {
+      "status": "applied",
+      "revision": 1
+    },
     "0028-cloudflare-workers-types": {
       "status": "applied-differently",
       "revision": 1
