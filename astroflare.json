@@ -27,6 +27,10 @@
       "status": "applied",
       "revision": 1
     },
+    "0007-type-checking": {
+      "status": "applied",
+      "revision": 1
+    },
     "0011-pr-deploy-workflow": {
       "status": "applied-differently",
       "revision": 1

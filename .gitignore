@@ -44,3 +44,6 @@ pnpm-debug.log*
 
 # Local scratch notes (not committed)
 scratch/
+
+# generated Worker types (pnpm types)
+worker-configuration.d.ts

@@ -81,7 +81,8 @@ describe("VirtualGamepad", () => {
 
     // Simulate button press
     const fireBtn = buttons[0];
-    fireBtn.dispatchEvent({ type: "pointerdown", pointerId: 1, preventDefault: vi.fn() });
+    // The fake DOM's dispatchEvent takes a plain object, not a real PointerEvent
+    fireBtn.dispatchEvent({ type: "pointerdown", pointerId: 1, preventDefault: vi.fn() } as unknown as Event);
 
     expect(sentInputs.length).toBeGreaterThan(0);
     const btnMsg = sentInputs.find((m) => m.type === "buttons");

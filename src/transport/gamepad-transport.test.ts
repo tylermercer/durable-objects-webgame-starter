@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { LocalGamepadTransport, gamepadToJoystick } from "./gamepad-transport";
-import type { InputMessage } from "./transport";
+import type { GamepadButtonsInputMessage, InputMessage } from "./transport";
 
 describe("LocalGamepadTransport", () => {
   let mockGamepads: (Gamepad | null)[] = [];
@@ -88,8 +88,10 @@ describe("LocalGamepadTransport", () => {
 
     expect(buttonsMsg).toBeDefined();
     if (buttonsMsg.type === "buttons") {
-      expect(buttonsMsg.buttons).toEqual({ JUMP: 1 });
-      expect(buttonsMsg.buttons[0 as any]).toBeUndefined();
+      // UnknownInputMessage also matches type "buttons", so narrowing alone doesn't type `buttons`
+      const { buttons } = buttonsMsg as GamepadButtonsInputMessage;
+      expect(buttons).toEqual({ JUMP: 1 });
+      expect(buttons["0"]).toBeUndefined();
     }
 
     transport.close();

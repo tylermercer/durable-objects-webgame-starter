@@ -117,7 +117,7 @@ export class ConsoleApp {
   api: RpcStub<ConsoleApi> | null = null;
   reconnectTimer: number | null = null;
   private reconnectAttempt = 0;
-  controllerTypes: ConsoleGameModule["controllerTypes"] = null;
+  controllerTypes: ConsoleGameModule["controllerTypes"] | null = null;
   modal: HTMLDialogElement | null = null;
   qrScanner: QRScannerController | null = null;
   gameLoop: { stop: () => void } | null = null;
