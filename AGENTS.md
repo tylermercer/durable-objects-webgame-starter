@@ -142,6 +142,10 @@ if __name__ == "__main__":
 
 Inspect the screenshot with `read_image_file('/home/jules/verification/verification.png')` and complete verification with `frontend_verification_complete('/home/jules/verification/verification.png')`.
 
+## Known Gotchas
+
+- **Don't read env files**: `.env*` and `.dev.vars` hold secrets, and `.claude/settings.json` denies reading them. To find out which variables exist, read the code that uses them, not the files.
+
 ## Astroflare
 
 This site was made from the [Astroflare](https://github.com/tylermercer/astro-cloudflare-starter) template. `astroflare.json` records which of the template's upgrade recipes the site has.

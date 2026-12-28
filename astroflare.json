@@ -12,6 +12,10 @@
       "status": "applied",
       "revision": 1
     },
+    "0003-claude-settings-deny-env": {
+      "status": "applied",
+      "revision": 1
+    },
     "0004-lib-submodule-update": {
       "status": "declined"
     },
